@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>香包图案生成</title>
+  <style>
+    body { font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; margin: 0; background: #f6f7f9; color: #222; }
+    .wrap { max-width: 900px; margin: 40px auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    header { padding: 20px 28px; border-bottom: 1px solid #eee; }
+    header h1 { margin: 0; font-size: 20px; }
+    main { padding: 24px 28px; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #dcdfe6; border-radius: 8px; font-size: 14px; outline: none;
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    .actions { display: flex; gap: 12px; }
+    button { appearance: none; border: none; padding: 10px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .primary { background: #1677ff; color: #fff; }
+    .secondary { background: #f0f3f8; color: #1677ff; }
+    .error { background: #fff1f0; border: 1px solid #ffccc7; color: #cf1322; padding: 12px 14px; border-radius: 8px; margin-top: 16px; }
+    .preview { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .card { border: 1px solid #eee; border-radius: 10px; overflow: hidden; background: #fafafa; }
+    .card img { width: 100%; display: block; }
+    .meta { font-size: 12px; color: #666; padding: 10px 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>香包图案生成（Qwen-Image）</h1>
+    </header>
+    <main>
+      <form method="post" action="{{ url_for('generate') }}">
+        <div class="full">
+          <label>API Key</label>
+          <input type="password" name="api_key" placeholder="输入阿里云百炼 API Key" required>
+        </div>
+        <div class="full">
+          <label>香包风格</label>
+          <input type="text" name="style" placeholder="例如：宋代宫廷风、苗族刺绣风、清新极简风" required value="{{ style or '' }}">
+        </div>
+        <div class="full">
+          <label>多风格列表（可选，逗号分隔）</label>
+          <input type="text" name="styles" placeholder="宋代宫廷风, 苗族刺绣风, 清新极简风">
+        </div>
+        <div>
+          <label>融合策略</label>
+          <select name="fusion_mode">
+            <option value="blend">叠加融合</option>
+            <option value="dominant">主从融合</option>
+            <option value="gradient">渐变融合</option>
+          </select>
+        </div>
+        <div>
+          <label>权重（与多风格一一对应）</label>
+          <input type="text" name="weights" placeholder="0.5,0.3,0.2">
+        </div>
+        <div>
+          <label>主风格序号（主从融合时生效）</label>
+          <input type="text" name="dominant_index" placeholder="1">
+        </div>
+        <div>
+          <label>分辨率</label>
+          <select name="size">
+            <option value="1328*1328" {% if size=='1328*1328' %}selected{% endif %}>1328×1328（默认）</option>
+            <option value="1472*1140" {% if size=='1472*1140' %}selected{% endif %}>1472×1140（4:3）</option>
+            <option value="1140*1472" {% if size=='1140*1472' %}selected{% endif %}>1140×1472（3:4）</option>
+            <option value="1664*928" {% if size=='1664*928' %}selected{% endif %}>1664×928（16:9）</option>
+            <option value="928*1664" {% if size=='928*1664' %}selected{% endif %}>928×1664（9:16）</option>
+          </select>
+        </div>
+        <div>
+          <label>反向提示词</label>
+          <input type="text" name="negative_prompt" placeholder="例如：低质量、过度噪点、过亮、过暗">
+        </div>
+        <div>
+          <label>水印</label>
+          <input type="checkbox" name="watermark">
+        </div>
+        <div>
+          <label>提示词智能改写</label>
+          <select name="prompt_extend">
+            <option value="on" selected>开启</option>
+            <option value="off">关闭</option>
+          </select>
+        </div>
+        <div class="full actions">
+          <button class="primary" type="submit">生成图案</button>
+          <button class="secondary" type="reset">重置</button>
+        </div>
+      </form>
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+
+      {% if image_urls %}
+      <div class="preview">
+        {% for u in image_urls %}
+        <div class="card">
+          <img src="{{ u }}" alt="香包图案">
+          <div class="meta">
+            <div>风格：{{ style }}</div>
+            <div>尺寸：{{ size }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </main>
+  </div>
+</body>
+</html>
